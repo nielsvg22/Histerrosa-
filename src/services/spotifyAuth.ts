@@ -12,8 +12,25 @@ import { SpotifyError, type SpotifyTokens } from '../types/spotify'
 const AUTHORIZE_ENDPOINT = 'https://accounts.spotify.com/authorize'
 const TOKEN_ENDPOINT = 'https://accounts.spotify.com/api/token'
 
-const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID
-export const REDIRECT_URI = import.meta.env.VITE_SPOTIFY_REDIRECT_URI || `${window.location.origin}/callback`
+// No build-time configuration needed: the redirect URI is always wherever
+// this app happens to be running, and the Client ID is entered once in the
+// app's own Instellingen screen and kept in localStorage — nothing to set
+// as a deploy-time environment variable.
+export const REDIRECT_URI = `${window.location.origin}/callback`
+
+const CLIENT_ID_KEY = 'spotify_client_id'
+
+export function getClientId(): string | null {
+  return readJSON<string | null>(CLIENT_ID_KEY, null)
+}
+
+export function setClientId(clientId: string): void {
+  writeJSON(CLIENT_ID_KEY, clientId.trim())
+}
+
+export function clearClientId(): void {
+  remove(CLIENT_ID_KEY)
+}
 
 // user-read-email/private: profile + product (premium/free) for the Debug
 // page and the Premium gate. streaming + modify/read-playback-state: the
@@ -59,12 +76,13 @@ export function isAuthenticated(): boolean {
 }
 
 export function hasClientId(): boolean {
-  return Boolean(CLIENT_ID)
+  return Boolean(getClientId())
 }
 
 export async function beginLogin(): Promise<void> {
-  if (!CLIENT_ID) {
-    throw new SpotifyError('unknown', 'VITE_SPOTIFY_CLIENT_ID ontbreekt. Zie README.md voor configuratie.')
+  const clientId = getClientId()
+  if (!clientId) {
+    throw new SpotifyError('unknown', 'Nog geen Spotify Client ID ingesteld. Ga naar Instellingen.')
   }
 
   const verifier = generateCodeVerifier()
@@ -75,7 +93,7 @@ export async function beginLogin(): Promise<void> {
   sessionStorage.setItem(STATE_KEY, state)
 
   const params = new URLSearchParams({
-    client_id: CLIENT_ID,
+    client_id: clientId,
     response_type: 'code',
     redirect_uri: REDIRECT_URI,
     code_challenge_method: 'S256',
@@ -120,15 +138,16 @@ export async function handleAuthorizationCallback(search: URLSearchParams): Prom
   if (!code || !verifier || !returnedState || returnedState !== expectedState) {
     throw new SpotifyError('unknown', 'Ongeldige of verlopen Spotify-koppelpoging. Probeer opnieuw.')
   }
-  if (!CLIENT_ID) {
-    throw new SpotifyError('unknown', 'VITE_SPOTIFY_CLIENT_ID ontbreekt. Zie README.md voor configuratie.')
+  const clientId = getClientId()
+  if (!clientId) {
+    throw new SpotifyError('unknown', 'Nog geen Spotify Client ID ingesteld. Ga naar Instellingen.')
   }
 
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
     code,
     redirect_uri: REDIRECT_URI,
-    client_id: CLIENT_ID,
+    client_id: clientId,
     code_verifier: verifier,
   })
 
@@ -149,14 +168,15 @@ export async function handleAuthorizationCallback(search: URLSearchParams): Prom
 let refreshInFlight: Promise<SpotifyTokens> | null = null
 
 async function refreshTokens(current: SpotifyTokens): Promise<SpotifyTokens> {
-  if (!CLIENT_ID) {
-    throw new SpotifyError('unknown', 'VITE_SPOTIFY_CLIENT_ID ontbreekt. Zie README.md voor configuratie.')
+  const clientId = getClientId()
+  if (!clientId) {
+    throw new SpotifyError('unknown', 'Nog geen Spotify Client ID ingesteld. Ga naar Instellingen.')
   }
 
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
     refresh_token: current.refreshToken,
-    client_id: CLIENT_ID,
+    client_id: clientId,
   })
 
   let response: Response

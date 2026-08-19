@@ -9,7 +9,7 @@ interface AppShellProps {
 
 export function AppShell({ children, showHeader = true, headerRight }: AppShellProps) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col safe-x">
+    <div className="relative mx-auto flex min-h-screen max-w-md flex-col safe-x">
       {showHeader && (
         <header className="safe-top flex items-center justify-between py-4">
           <Logo />

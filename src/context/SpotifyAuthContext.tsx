@@ -13,10 +13,13 @@ interface SpotifyAuthValue {
   error: SpotifyError | null
   deviceId: string | null
   webPlayer: SpotifyWebPlayer | null
+  clientId: string | null
   hasClientId: boolean
   login: () => void
   logout: () => void
   clearError: () => void
+  saveClientId: (clientId: string) => void
+  clearClientId: () => void
   /** Re-reads token storage — call after the /callback route stores new tokens. */
   refreshAuthState: () => void
 }
@@ -30,6 +33,7 @@ export function SpotifyAuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<SpotifyError | null>(null)
   const [deviceId, setDeviceId] = useState<string | null>(null)
   const [webPlayer, setWebPlayer] = useState<SpotifyWebPlayer | null>(null)
+  const [clientId, setClientIdState] = useState<string | null>(spotifyAuth.getClientId())
 
   const isPremium = profile?.product === 'premium'
 
@@ -106,6 +110,16 @@ export function SpotifyAuthProvider({ children }: { children: ReactNode }) {
 
   const clearError = useCallback(() => setError(null), [])
 
+  const saveClientId = useCallback((id: string) => {
+    spotifyAuth.setClientId(id)
+    setClientIdState(spotifyAuth.getClientId())
+  }, [])
+
+  const clearClientIdAction = useCallback(() => {
+    spotifyAuth.clearClientId()
+    setClientIdState(null)
+  }, [])
+
   // Called by CallbackPage after a successful code exchange to flip
   // isAuthenticated, which triggers the profile-fetch effect above.
   const refreshAuthState = useCallback(() => {
@@ -121,13 +135,31 @@ export function SpotifyAuthProvider({ children }: { children: ReactNode }) {
       error,
       deviceId,
       webPlayer,
-      hasClientId: spotifyAuth.hasClientId(),
+      clientId,
+      hasClientId: clientId !== null,
       login,
       logout,
       clearError,
+      saveClientId,
+      clearClientId: clearClientIdAction,
       refreshAuthState,
     }),
-    [isAuthenticated, profile, isPremium, loading, error, deviceId, webPlayer, login, logout, clearError, refreshAuthState],
+    [
+      isAuthenticated,
+      profile,
+      isPremium,
+      loading,
+      error,
+      deviceId,
+      webPlayer,
+      clientId,
+      login,
+      logout,
+      clearError,
+      saveClientId,
+      clearClientIdAction,
+      refreshAuthState,
+    ],
   )
 
   return <SpotifyAuthContext.Provider value={value}>{children}</SpotifyAuthContext.Provider>

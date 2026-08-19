@@ -65,50 +65,43 @@ TuneTime nog steeds, maar met wisselend succes per nummer.
 
 ## Spotify Developer Dashboard instellen
 
+TuneTime vraagt **geen build-time configuratie**. Je Spotify Client ID vul je
+één keer in vanuit de app zelf, op het scherm **Instellingen** (tandwiel-icoon
+rechtsboven op het startscherm, of ga direct naar `/instellingen`). De
+redirect URI hoef je nergens in te vullen — die leidt de app automatisch af
+van het domein waarop hij op dat moment draait (`127.0.0.1:5173` lokaal,
+je Vercel-domein in productie, enzovoort).
+
 1. Ga naar de [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
    en log in met het Spotify-account waarmee je wilt spelen.
 2. Klik op **Create app**.
    - **App name:** bijvoorbeeld `TuneTime`
    - **App description:** vrij in te vullen
-   - **Redirect URI:** voeg exact de URI toe die je gebruikt tijdens
-     ontwikkelen/productie, bijvoorbeeld:
-     - Lokaal ontwikkelen: `http://127.0.0.1:5173/callback`
-       (Spotify staat `localhost` sinds 2023 niet meer toe als redirect URI
-       voor nieuwe apps — gebruik altijd `127.0.0.1`.)
-     - Productie: `https://jouw-domein.tld/callback`
+   - **Redirect URI:** open TuneTime (lokaal of op Vercel) en ga naar
+     **Instellingen** — daar staat de exacte redirect URI die je hier moet
+     invullen, bijvoorbeeld `http://127.0.0.1:5173/callback` lokaal of
+     `https://jouw-project.vercel.app/callback` in productie. Voeg beide toe
+     als je zowel lokaal als in productie wilt spelen.
    - **Which API/SDKs are you planning to use?** vink **Web API** en
      **Web Playback SDK** aan.
    - Accepteer de voorwaarden en klik op **Save**.
 3. Open je nieuwe app en klik op **Settings** om je **Client ID** te vinden.
    Er is **geen Client Secret nodig** — TuneTime gebruikt uitsluitend de
-   PKCE-flow, die zonder secret werkt.
-4. Zorg dat elke Redirect URI die je gebruikt (lokaal én productie) exact
-   overeenkomt met wat je in stap 2 hebt ingevuld — Spotify is hier
-   strikt (inclusief `http` vs `https`, trailing slash, poortnummer).
+   PKCE-flow, die zonder secret werkt. De Client ID zelf is niet geheim en
+   mag gerust in de browser (localStorage) staan.
+4. Plak die Client ID in TuneTime onder **Instellingen** en druk op
+   **Opslaan**. Daarna werkt **Spotify koppelen** op het startscherm.
 
 ## Installatie
 
 ```bash
 npm install
-cp .env.example .env
-```
-
-Vul in `.env` je Spotify Client ID en de redirect URI in die je in het
-Dashboard hebt geregistreerd:
-
-```bash
-VITE_SPOTIFY_CLIENT_ID=jouw_spotify_client_id
-VITE_SPOTIFY_REDIRECT_URI=http://127.0.0.1:5173/callback
-```
-
-Start de app:
-
-```bash
 npm run dev
 ```
 
 Open de URL die Vite toont (standaard `http://127.0.0.1:5173`) op je telefoon
-of in de browser. Voor camera-toegang op een telefoon heb je meestal HTTPS
+of in de browser, ga naar **Instellingen** en vul je Spotify Client ID in
+(zie hierboven). Voor camera-toegang op een telefoon heb je meestal HTTPS
 nodig — gebruik tijdens ontwikkelen bijvoorbeeld `npx vite --host` samen met
 een tool als [ngrok](https://ngrok.com/), of test lokaal op hetzelfde
 apparaat via `127.0.0.1`.
@@ -125,28 +118,18 @@ npm run lint      # oxlint
 
 1. Ga naar [vercel.com](https://vercel.com) → **Add New… → Project** → importeer
    `nielsvg22/Histerrosa-` vanuit GitHub.
-2. Vercel herkent Vite automatisch. Controleer/vul in:
-   - **Framework Preset:** Vite
-   - **Build Command:** `npm run build` (standaard)
-   - **Output Directory:** `dist` (standaard)
-   - **Install Command:** `npm install` (standaard)
-3. Voeg onder **Environment Variables** toe:
-   - `VITE_SPOTIFY_CLIENT_ID` = jouw Spotify Client ID
-   - `VITE_SPOTIFY_REDIRECT_URI` = `https://<jouw-project>.vercel.app/callback`
-     (pas aan zodra je het definitieve Vercel-domein kent; bij een custom
-     domain gebruik je dat domein).
-4. Klik **Deploy**.
-5. **Belangrijk:** ga terug naar de
-   [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) →
-   je app → **Settings** → **Redirect URIs** en voeg exact dezelfde
-   `https://<jouw-project>.vercel.app/callback` toe (naast je lokale
-   `http://127.0.0.1:5173/callback`, die je gewoon kunt laten staan).
-   Zonder deze stap geeft Spotify een `INVALID_CLIENT: Invalid redirect URI`
-   foutmelding bij het koppelen.
-6. De meegeleverde `vercel.json` zorgt dat client-side routes (`/scan`,
-   `/play`, `/debug`, `/callback`, …) ook bij een directe page-load of
-   refresh gewoon `index.html` serveren, zoals een single-page app nodig
-   heeft.
+2. Vercel herkent Vite automatisch (Build Command `npm run build`, Output
+   Directory `dist`, Install Command `npm install`) — je hoeft niets aan te
+   passen en **geen enkele environment variable** in te stellen.
+3. Klik **Deploy**.
+4. Open de gedeployde app, ga naar **Instellingen**, en vul daar je Spotify
+   Client ID in (zie [Spotify Developer Dashboard instellen](#spotify-developer-dashboard-instellen)
+   hierboven) — kopieer de getoonde redirect URI naar de Redirect URIs van
+   je Spotify-app.
+5. De meegeleverde `vercel.json` zorgt dat client-side routes (`/scan`,
+   `/play`, `/debug`, `/instellingen`, `/callback`, …) ook bij een directe
+   page-load of refresh gewoon `index.html` serveren, zoals een single-page
+   app nodig heeft.
 
 Elke push naar `main` deployt Vercel automatisch opnieuw (Preview
 Deployments voor andere branches/PR's, Production Deployment voor `main`).
@@ -159,7 +142,7 @@ src/
     ui/             Kleine generieke bouwstenen (Button, GlassCard, IconButton)
   context/          React context: SpotifyAuthContext, GameContext
   hooks/            usePlayback (orkestreert SDK/preview-afspelen)
-  pages/            Eén component per route
+  pages/            Eén component per route (incl. SettingsPage voor de Client ID)
   services/         spotifyAuth, spotifyApi, spotifyPlayer, debugLog
   types/            Domeintypes (Spotify, game, Web Playback SDK ambient types)
   utils/            pkce, qrParser, storage, errorMessages
@@ -189,8 +172,9 @@ Ga naar **`/debug`** (niet gelinkt vanuit de gewone UI) om te zien:
 
 ## Beveiliging
 
-- **Geen client secret** in de frontend — uitsluitend de PKCE-flow
-  (Authorization Code + code_verifier/code_challenge).
+- **Geen client secret** in de frontend, en geen deploy-time secrets nodig —
+  uitsluitend de PKCE-flow (Authorization Code + code_verifier/code_challenge)
+  met een publieke Client ID die je zelf via **Instellingen** invoert.
 - Tokens staan in `localStorage`, alleen op het eigen apparaat; de
   access token wordt automatisch ververst vóórdat hij verloopt.
 - QR- en geplakte invoer wordt gevalideerd tegen een strikt Spotify

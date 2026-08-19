@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { QrCode, Sparkles, Music2 } from 'lucide-react'
+import { QrCode, Sparkles, Music2, Settings } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
 import { Logo } from '../components/Logo'
 import { Button } from '../components/ui/Button'
@@ -12,8 +12,24 @@ export function HomePage() {
   const auth = useSpotifyAuth()
   const game = useGame()
 
+  function handleConnect() {
+    if (auth.hasClientId) {
+      auth.login()
+    } else {
+      navigate('/instellingen')
+    }
+  }
+
   return (
     <AppShell showHeader={false}>
+      <button
+        onClick={() => navigate('/instellingen')}
+        aria-label="Instellingen"
+        className="safe-top absolute right-4 top-4 text-white/30 hover:text-white/70"
+      >
+        <Settings className="h-5 w-5" />
+      </button>
+
       <div className="flex flex-1 flex-col items-center justify-center gap-10 py-10 safe-top safe-bottom">
         <div className="animate-rise-in flex flex-col items-center gap-3 text-center">
           <Logo size="lg" />
@@ -37,8 +53,8 @@ export function HomePage() {
               </button>
             </div>
           ) : (
-            <Button variant="secondary" size="md" className="w-full" onClick={auth.login} disabled={!auth.hasClientId}>
-              Spotify koppelen
+            <Button variant="secondary" size="md" className="w-full" onClick={handleConnect}>
+              {auth.hasClientId ? 'Spotify koppelen' : 'Spotify instellen'}
             </Button>
           )}
         </div>
