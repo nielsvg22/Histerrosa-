@@ -84,6 +84,12 @@ export async function beginLogin(): Promise<void> {
   if (!clientId) {
     throw new SpotifyError('unknown', 'Nog geen Spotify Client ID ingesteld. Ga naar Instellingen.')
   }
+  if (!window.isSecureContext) {
+    throw new SpotifyError(
+      'unknown',
+      'Spotify koppelen vereist een beveiligde verbinding (HTTPS). Open TuneTime via https:// of via 127.0.0.1.',
+    )
+  }
 
   const verifier = generateCodeVerifier()
   const challenge = await generateCodeChallenge(verifier)

@@ -5,6 +5,10 @@ import * as spotifyApi from '../services/spotifyApi'
 import { SpotifyWebPlayer } from '../services/spotifyPlayer'
 import { SpotifyError, type SpotifyUserProfile } from '../types/spotify'
 
+function toSpotifyError(err: unknown, fallbackMessage: string): SpotifyError {
+  return err instanceof SpotifyError ? err : new SpotifyError('unknown', fallbackMessage)
+}
+
 interface SpotifyAuthValue {
   isAuthenticated: boolean
   profile: SpotifyUserProfile | null
@@ -54,8 +58,8 @@ export function SpotifyAuthProvider({ children }: { children: ReactNode }) {
         if (cancelled) return
         if (err instanceof SpotifyError && err.kind === 'not_authenticated') {
           setIsAuthenticated(false)
-        } else if (err instanceof SpotifyError) {
-          setError(err)
+        } else {
+          setError(toSpotifyError(err, 'Kon Spotify-profiel niet ophalen.'))
         }
       })
       .finally(() => {
@@ -81,7 +85,7 @@ export function SpotifyAuthProvider({ children }: { children: ReactNode }) {
         setDeviceId(id)
       })
       .catch((err: unknown) => {
-        if (!cancelled && err instanceof SpotifyError) setError(err)
+        if (!cancelled) setError(toSpotifyError(err, 'Kon geen verbinding maken met de Spotify-speler.'))
       })
 
     return () => {
@@ -95,7 +99,7 @@ export function SpotifyAuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(() => {
     setError(null)
     spotifyAuth.beginLogin().catch((err: unknown) => {
-      if (err instanceof SpotifyError) setError(err)
+      setError(toSpotifyError(err, 'Koppelen met Spotify is mislukt. Controleer je internetverbinding en probeer opnieuw.'))
     })
   }, [])
 

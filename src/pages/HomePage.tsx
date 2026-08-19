@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom'
-import { QrCode, Sparkles, Music2, Settings } from 'lucide-react'
+import { AlertTriangle, QrCode, Sparkles, Music2, Settings, X } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
 import { Logo } from '../components/Logo'
 import { Button } from '../components/ui/Button'
 import { GlassCard } from '../components/ui/GlassCard'
 import { useSpotifyAuth } from '../context/SpotifyAuthContext'
 import { useGame } from '../context/GameContext'
+import { friendlyMessage } from '../utils/errorMessages'
 
 export function HomePage() {
   const navigate = useNavigate()
@@ -56,6 +57,16 @@ export function HomePage() {
             <Button variant="secondary" size="md" className="w-full" onClick={handleConnect}>
               {auth.hasClientId ? 'Spotify koppelen' : 'Spotify instellen'}
             </Button>
+          )}
+
+          {auth.error && (
+            <div className="animate-rise-in flex w-full items-start gap-2 rounded-2xl border border-danger-500/30 bg-danger-500/10 px-4 py-3 text-sm text-danger-500">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span className="flex-1">{friendlyMessage(auth.error)}</span>
+              <button onClick={auth.clearError} aria-label="Melding sluiten" className="shrink-0 text-danger-500/60 hover:text-danger-500">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           )}
         </div>
 
