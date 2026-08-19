@@ -14,6 +14,7 @@ tijdlijnmodus.
 - [Belangrijke beperking: volledige afspeelfunctionaliteit](#belangrijke-beperking-volledige-afspeelfunctionaliteit)
 - [Spotify Developer Dashboard instellen](#spotify-developer-dashboard-instellen)
 - [Installatie](#installatie)
+- [Deployen op Vercel](#deployen-op-vercel)
 - [Projectstructuur](#projectstructuur)
 - [PWA — toevoegen aan beginscherm](#pwa--toevoegen-aan-beginscherm)
 - [Debugpagina](#debugpagina)
@@ -119,6 +120,36 @@ npm run build     # productie-build (type-check + build)
 npm run preview   # bekijk de productie-build lokaal
 npm run lint      # oxlint
 ```
+
+## Deployen op Vercel
+
+1. Ga naar [vercel.com](https://vercel.com) → **Add New… → Project** → importeer
+   `nielsvg22/Histerrosa-` vanuit GitHub.
+2. Vercel herkent Vite automatisch. Controleer/vul in:
+   - **Framework Preset:** Vite
+   - **Build Command:** `npm run build` (standaard)
+   - **Output Directory:** `dist` (standaard)
+   - **Install Command:** `npm install` (standaard)
+3. Voeg onder **Environment Variables** toe:
+   - `VITE_SPOTIFY_CLIENT_ID` = jouw Spotify Client ID
+   - `VITE_SPOTIFY_REDIRECT_URI` = `https://<jouw-project>.vercel.app/callback`
+     (pas aan zodra je het definitieve Vercel-domein kent; bij een custom
+     domain gebruik je dat domein).
+4. Klik **Deploy**.
+5. **Belangrijk:** ga terug naar de
+   [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) →
+   je app → **Settings** → **Redirect URIs** en voeg exact dezelfde
+   `https://<jouw-project>.vercel.app/callback` toe (naast je lokale
+   `http://127.0.0.1:5173/callback`, die je gewoon kunt laten staan).
+   Zonder deze stap geeft Spotify een `INVALID_CLIENT: Invalid redirect URI`
+   foutmelding bij het koppelen.
+6. De meegeleverde `vercel.json` zorgt dat client-side routes (`/scan`,
+   `/play`, `/debug`, `/callback`, …) ook bij een directe page-load of
+   refresh gewoon `index.html` serveren, zoals een single-page app nodig
+   heeft.
+
+Elke push naar `main` deployt Vercel automatisch opnieuw (Preview
+Deployments voor andere branches/PR's, Production Deployment voor `main`).
 
 ## Projectstructuur
 
