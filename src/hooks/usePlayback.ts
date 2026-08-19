@@ -11,8 +11,31 @@ export type PlaybackStatus = 'loading' | 'playing' | 'paused' | 'error'
 export interface PlaybackControls {
   toggle: () => void
   restart: () => void
+  retry: () => void
   seek: (positionMs: number) => void
   setVolume: (volume01: number) => void
+}
+
+const DEVICE_RACE_RETRY_DELAYS_MS = [500, 1000, 1500]
+
+/**
+ * Right after the Web Playback SDK reports its device as 'ready', Spotify's
+ * Connect network can take a moment to actually register that device
+ * server-side — an immediate /me/player/play call can 404 with
+ * NO_ACTIVE_DEVICE even though the device is genuinely about to be usable.
+ * Retry through that narrow race instead of surfacing it as a hard failure.
+ */
+async function playOnDeviceWithRetry(deviceId: string, uri: string): Promise<void> {
+  for (let attempt = 0; attempt <= DEVICE_RACE_RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      await spotifyApi.playTrackOnDevice(deviceId, uri)
+      return
+    } catch (err) {
+      const isDeviceRace = err instanceof SpotifyError && err.kind === 'device_unavailable'
+      if (!isDeviceRace || attempt === DEVICE_RACE_RETRY_DELAYS_MS.length) throw err
+      await new Promise((resolve) => window.setTimeout(resolve, DEVICE_RACE_RETRY_DELAYS_MS[attempt]))
+    }
+  }
 }
 
 export interface UsePlaybackResult {
@@ -80,7 +103,7 @@ export function usePlayback(trackId: string | null): UsePlaybackResult {
         setMode('full')
         setDurationMs(fetchedTrack.duration_ms)
         try {
-          await spotifyApi.playTrackOnDevice(deviceId, fetchedTrack.uri)
+          await playOnDeviceWithRetry(deviceId, fetchedTrack.uri)
           if (!cancelled) setStatus('playing')
         } catch (err) {
           const spotifyErr = err instanceof SpotifyError ? err : new SpotifyError('unknown', 'Kon niet afspelen.')
@@ -173,7 +196,49 @@ export function usePlayback(trackId: string | null): UsePlaybackResult {
     return () => window.clearInterval(id)
   }, [mode])
 
+  /** Re-attempts playback of the current track from scratch — used both as
+   * an explicit "opnieuw proberen" action and as the toggle button's
+   * fallback when nothing is actually loaded on the device yet. */
+  const retry = useCallback(() => {
+    if (!track) return
+    setError(null)
+
+    if (mode === 'full' && deviceId) {
+      setStatus('loading')
+      playOnDeviceWithRetry(deviceId, track.uri)
+        .then(() => setStatus('playing'))
+        .catch((err: unknown) => {
+          const spotifyErr = err instanceof SpotifyError ? err : new SpotifyError('unknown', 'Kon niet afspelen.')
+          logApiError(spotifyErr.kind, spotifyErr.message)
+          setError(spotifyErr)
+          setStatus('error')
+        })
+      return
+    }
+
+    if (mode === 'preview' && track.preview_url) {
+      const preview = previewRef.current ?? new PreviewAudioPlayer()
+      previewRef.current = preview
+      preview.load(track.preview_url)
+      setStatus('loading')
+      preview
+        .play()
+        .then(() => {
+          setDurationMs(preview.durationMs)
+          setStatus('playing')
+        })
+        .catch(() => {
+          setError(new SpotifyError('unknown', 'Kon de preview niet afspelen.'))
+          setStatus('error')
+        })
+    }
+  }, [mode, track, deviceId])
+
   const toggle = useCallback(() => {
+    if (status === 'error') {
+      retry()
+      return
+    }
     if (mode === 'full' && webPlayer) {
       if (status === 'playing') {
         webPlayer.pause().catch(() => undefined)
@@ -189,7 +254,7 @@ export function usePlayback(trackId: string | null): UsePlaybackResult {
         setStatus('paused')
       }
     }
-  }, [mode, status, webPlayer])
+  }, [mode, status, webPlayer, retry])
 
   const seek = useCallback(
     (ms: number) => {
@@ -226,6 +291,6 @@ export function usePlayback(trackId: string | null): UsePlaybackResult {
     positionMs,
     durationMs,
     error,
-    controls: { toggle, restart, seek, setVolume },
+    controls: { toggle, restart, retry, seek, setVolume },
   }
 }

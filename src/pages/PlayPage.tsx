@@ -113,9 +113,16 @@ export function PlayPage() {
             )}
 
             {playback.error && playback.track && (
-              <div className="flex max-w-xs items-center gap-2 rounded-2xl border border-warn-500/30 bg-warn-500/10 px-4 py-2.5 text-sm text-warn-500">
-                {playback.error.kind === 'offline' ? <WifiOff className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
-                <span>{friendlyMessage(playback.error)}</span>
+              <div className="flex w-full max-w-xs items-start gap-2 rounded-2xl border border-warn-500/30 bg-warn-500/10 px-4 py-2.5 text-sm text-warn-500">
+                {playback.error.kind === 'offline' ? <WifiOff className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}
+                <div className="flex-1 space-y-1">
+                  <span>{friendlyMessage(playback.error)}</span>
+                  {canControlPlayback && (
+                    <button onClick={playback.controls.retry} className="block font-semibold underline underline-offset-2">
+                      Probeer opnieuw
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 

@@ -63,6 +63,18 @@ TuneTime probeert nummers in deze volgorde af te spelen:
 zodat elk nummer volledig kan worden afgespeeld. Zonder Premium werkt
 TuneTime nog steeds, maar met wisselend succes per nummer.
 
+**iOS-specifieke kanttekening:** Spotify's eigen documentatie meldt expliciet
+dat op iOS "playback does not start automatically after transferring
+playback — the user must interact with the SDK events to play audio."
+Concreet: TuneTime start een nummer automatisch zodra het geladen is, maar op
+iPhone kan het voorkomen dat er dan nog geen geluid klinkt totdat je zelf op
+de grote ▶-knop tikt. Die knop roept de Web Playback SDK rechtstreeks aan
+vanuit een echte tik (in plaats van via een achtergrond-netwerkverzoek), wat
+op iOS wél altijd audio start. Daarnaast kan het apparaat vlak na het
+verbinden nog niet meteen "gezien" worden door Spotify's Connect-netwerk
+(`NO_ACTIVE_DEVICE`) — TuneTime probeert dat automatisch een paar keer
+opnieuw, en toont anders een "Probeer opnieuw"-knop.
+
 ## Spotify Developer Dashboard instellen
 
 TuneTime vraagt **geen build-time configuratie**. Je Spotify Client ID vul je
